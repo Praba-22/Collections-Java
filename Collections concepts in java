@@ -1,0 +1,91 @@
+package com.project.tests;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.testng.Assert;
+import org.testng.annotations.*;
+import java.util.*;
+
+public class LoginTest {
+    WebDriver driver;
+    Map<String, String> credentials = new HashMap<>(); // Key-Value pairs
+    List<String> executionSteps = new ArrayList<>();    // Ordered list of steps
+    Set<String> failedTests = new HashSet<>();          // Unique failed test names
+
+    @BeforeClass
+    public void setup() {
+        // Initialize test data
+        credentials.put("admin", "admin123");
+        credentials.put("user", "user123");
+
+        // Launch browser
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+        driver.get("https://www.saucedemo.com/");
+        executionSteps.add("Browser launched and navigated to login page");
+    }
+
+    @Test
+    public void verifyAdminLogin() {
+        try {
+            executionSteps.add("Starting admin login test");
+
+            driver.findElement(By.id("user-name")).sendKeys("standard_user");
+            driver.findElement(By.id("password")).sendKeys("secret_sauce");
+            driver.findElement(By.id("login-button")).click();
+            executionSteps.add("Entered valid credentials and clicked login");
+
+            // Validate login success
+            WebElement productsTitle = driver.findElement(By.xpath("//span[text()='Products']"));
+            Assert.assertTrue(productsTitle.isDisplayed(), "Login failed - Products page not displayed");
+            executionSteps.add("Login successful and verified Products page");
+        } catch (Exception e) {
+            failedTests.add("verifyAdminLogin");
+            executionSteps.add("Login failed: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void verifyInvalidLogin() {
+        try {
+            executionSteps.add("Starting invalid login test");
+
+            driver.findElement(By.id("user-name")).clear();
+            driver.findElement(By.id("password")).clear();
+            driver.findElement(By.id("user-name")).sendKeys("invalid_user");
+            driver.findElement(By.id("password")).sendKeys("wrong_pass");
+            driver.findElement(By.id("login-button")).click();
+            executionSteps.add("Entered invalid credentials and clicked login");
+
+            WebElement errorMsg = driver.findElement(By.cssSelector("h3[data-test='error']"));
+            Assert.assertTrue(errorMsg.isDisplayed(), "Error message not displayed");
+            executionSteps.add("Error message displayed successfully");
+        } catch (Exception e) {
+            failedTests.add("verifyInvalidLogin");
+            executionSteps.add("Invalid login test failed: " + e.getMessage());
+        }
+    }
+
+    @AfterClass
+    public void tearDown() {
+        // Print Execution Details
+        System.out.println("\n==== Execution Steps ====");
+        for (String step : executionSteps) {
+            System.out.println(step);
+        }
+
+        System.out.println("\n==== Failed Test Cases ====");
+        if (failedTests.isEmpty()) {
+            System.out.println("All test cases passed ✅");
+        } else {
+            for (String test : failedTests) {
+                System.out.println(test + " ❌");
+            }
+        }
+
+        driver.quit();
+        System.out.println("\nBrowser closed successfully");
+    }
+}
